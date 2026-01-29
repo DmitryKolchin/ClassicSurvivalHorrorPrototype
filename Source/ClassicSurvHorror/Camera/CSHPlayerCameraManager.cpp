@@ -5,13 +5,12 @@
 #include "CameraZone.h"
 #include "Camera/CameraActor.h"
 #include "GameFramework/Character.h"
-#include "Kismet/GameplayStatics.h"
 
 void ACSHPlayerCameraManager::BeginPlay()
 {
 	Super::BeginPlay();
 
-	ACharacter* PlayerCharacter = UGameplayStatics::GetPlayerCharacter( GetWorld(), 0 );
+	ACharacter* PlayerCharacter = GetOwningPlayerController()->GetCharacter();
 	{
 		if ( !IsValid( PlayerCharacter ) )
 		{
@@ -46,7 +45,19 @@ void ACSHPlayerCameraManager::BeginPlay()
 
 bool ACSHPlayerCameraManager::IsCameraZoneActive(ACameraZone* CameraZone) const
 {
-	return ActiveCameraZones.Contains( CameraZone );
+	if ( !IsValid( CameraZone ) )
+	{
+		return false;
+	}
+
+	for ( auto IteratedZone : ActiveCameraZones )
+	{
+		if ( IsValid( IteratedZone ) && IteratedZone.Get() == CameraZone )
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 void ACSHPlayerCameraManager::AddNewActiveCameraZone(ACameraZone* NewCameraZone)
@@ -64,14 +75,17 @@ void ACSHPlayerCameraManager::AddNewActiveCameraZone(ACameraZone* NewCameraZone)
 		}
 	}
 
-	auto IndexOfFirstCameraWithLessOrEqualPriority = ActiveCameraZones.IndexOfByPredicate( [NewCameraZone ](const TWeakObjectPtr<ACameraZone>& IteratedCameraZone)
+	// Clean up any invalid camera zones before adding a new one
+	RemoveInvalidCameraZones();
+
+	auto IndexOfFirstCameraWithLessOrEqualPriority = ActiveCameraZones.IndexOfByPredicate( [NewCameraZone ](const TObjectPtr<ACameraZone>& IteratedCameraZone)
 	{
-		if ( !IteratedCameraZone.IsValid() )
+		if ( !IsValid( IteratedCameraZone ) )
 		{
 			ensureAlwaysMsgf( false, TEXT("ACSHPlayerCameraManager::AddNewActiveCameraZone: IteratedCameraZone is not valid!") );
 			return false;
 		}
-		return IteratedCameraZone.Get()->GetCameraZonePriority() <= NewCameraZone->GetCameraZonePriority();
+		return IteratedCameraZone->GetCameraZonePriority() <= NewCameraZone->GetCameraZonePriority();
 	} );
 	// If no such camera zone was found, IndexOfFirstCameraWithLessOrEqualPriority will be -1, so we add the new camera zone to the end of the array
 	if ( IndexOfFirstCameraWithLessOrEqualPriority == INDEX_NONE )
@@ -102,6 +116,7 @@ void ACSHPlayerCameraManager::RemoveActiveCameraZone(ACameraZone* CameraZone)
 	}
 
 	ActiveCameraZones.Remove( CameraZone );
+	RemoveInvalidCameraZones();
 	UpdateActiveCamera();
 }
 
@@ -113,7 +128,7 @@ void ACSHPlayerCameraManager::UpdateActiveCamera()
 			ensureAlwaysMsgf( false, TEXT("ACSHPlayerCameraManager::UpdateActiveCamera: No active camera zones to update camera from!") );
 			return;
 		}
-		if ( !ActiveCameraZones[ 0 ].IsValid())
+		if ( !IsValid( ActiveCameraZones[ 0 ] ) )
 		{
 			ensureAlwaysMsgf( false, TEXT("ACSHPlayerCameraManager::UpdateActiveCamera: ActiveCameraZones[0] is not valid!") );
 			return;
@@ -133,4 +148,12 @@ void ACSHPlayerCameraManager::UpdateActiveCamera()
 	{
 		SetViewTarget( HighestPriorityCameraActor );
 	}
+}
+
+void ACSHPlayerCameraManager::RemoveInvalidCameraZones()
+{
+	ActiveCameraZones.RemoveAll( [](TObjectPtr<ACameraZone>& IteratedCameraZone)
+	{
+		return !IsValid( IteratedCameraZone );
+	} );
 }

@@ -3,8 +3,8 @@
 #include "CameraZone.h"
 
 #include "CSHPlayerCameraManager.h"
+#include "Camera/CameraActor.h"
 #include "Components/BoxComponent.h"
-#include "Kismet/GameplayStatics.h"
 
 // Sets default values
 ACameraZone::ACameraZone()
@@ -17,6 +17,17 @@ ACameraZone::ACameraZone()
 
 	OnActorBeginOverlap.AddDynamic( this, &ACameraZone::ProcessCameraZoneBeginOverlap );
 	OnActorEndOverlap.AddDynamic( this, &ACameraZone::ProcessCameraZoneEndOverlap );
+}
+
+void ACameraZone::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if ( !IsValid( AssociatedCameraActor ) )
+	{
+		ensureAlwaysMsgf( false, TEXT("ACameraZone::BeginPlay: AssociatedCameraActor is not valid!") );
+		return;
+	}
 }
 
 int32 ACameraZone::GetCameraZonePriority() const
@@ -32,6 +43,11 @@ ACameraActor* ACameraZone::GetAssociatedCameraActor() const
 void ACameraZone::ProcessCameraZoneBeginOverlap(AActor* OverlappedActor, AActor* OtherActor)
 {
 	{
+		if ( !PlayerCharacterClass )
+		{
+			ensureAlwaysMsgf( false, TEXT("ACameraZone::ProcessCameraZoneBeginOverlap: PlayerCharacterClass is not set!") );
+			return;
+		}
 		if ( !IsValid( OtherActor ) )
 		{
 			ensureAlwaysMsgf( false, TEXT("ACameraZone::ProcessCameraZoneBeginOverlap: OtherActor is not valid!") );
@@ -44,7 +60,25 @@ void ACameraZone::ProcessCameraZoneBeginOverlap(AActor* OverlappedActor, AActor*
 		return;
 	}
 
-	ACSHPlayerCameraManager* PlayerCameraManager = Cast<ACSHPlayerCameraManager>( UGameplayStatics::GetPlayerCameraManager( GetWorld(), 0 ) );
+	APawn* OverlappedPlayerPawn = Cast<APawn>( OtherActor );
+	{
+		if ( !IsValid( OverlappedPlayerPawn ) )
+		{
+			ensureAlwaysMsgf( false, TEXT("ACameraZone::ProcessCameraZoneEndOverlap: OverlappedPlayerPawn is not valid!") );
+			return;
+		}
+	}
+
+	APlayerController* PlayerController = Cast<APlayerController>( OverlappedPlayerPawn->GetController() );
+	{
+		if ( !IsValid( PlayerController ) )
+		{
+			ensureAlwaysMsgf( false, TEXT("ACameraZone::ProcessCameraZoneEndOverlap: PlayerController is not valid!") );
+			return;
+		}
+	}
+
+	ACSHPlayerCameraManager* PlayerCameraManager = Cast<ACSHPlayerCameraManager>( PlayerController->PlayerCameraManager );
 	{
 		if ( !IsValid( PlayerCameraManager ) )
 		{
@@ -62,6 +96,11 @@ void ACameraZone::ProcessCameraZoneBeginOverlap(AActor* OverlappedActor, AActor*
 void ACameraZone::ProcessCameraZoneEndOverlap(AActor* OverlappedActor, AActor* OtherActor)
 {
 	{
+		if ( !PlayerCharacterClass )
+		{
+			ensureAlwaysMsgf( false, TEXT("ACameraZone::ProcessCameraZoneBeginOverlap: PlayerCharacterClass is not set!") );
+			return;
+		}
 		if ( !IsValid( OtherActor ) )
 		{
 			ensureAlwaysMsgf( false, TEXT("ACameraZone::ProcessCameraZoneBeginOverlap: OtherActor is not valid!") );
@@ -74,7 +113,25 @@ void ACameraZone::ProcessCameraZoneEndOverlap(AActor* OverlappedActor, AActor* O
 		return;
 	}
 
-	ACSHPlayerCameraManager* PlayerCameraManager = Cast<ACSHPlayerCameraManager>( UGameplayStatics::GetPlayerCameraManager( GetWorld(), 0 ) );
+	APawn* OverlappedPlayerPawn = Cast<APawn>( OtherActor );
+	{
+		if ( !IsValid( OverlappedPlayerPawn ) )
+		{
+			ensureAlwaysMsgf( false, TEXT("ACameraZone::ProcessCameraZoneEndOverlap: OverlappedPlayerPawn is not valid!") );
+			return;
+		}
+	}
+
+	APlayerController* PlayerController = Cast<APlayerController>( OverlappedPlayerPawn->GetController() );
+	{
+		if ( !IsValid( PlayerController ) )
+		{
+			ensureAlwaysMsgf( false, TEXT("ACameraZone::ProcessCameraZoneEndOverlap: PlayerController is not valid!") );
+			return;
+		}
+	}
+
+	ACSHPlayerCameraManager* PlayerCameraManager = Cast<ACSHPlayerCameraManager>( PlayerController->PlayerCameraManager );
 	{
 		if ( !IsValid( PlayerCameraManager ) )
 		{
